@@ -146,9 +146,14 @@ impl PhoneticSuggestion {
 
                 for word in self.suggestions.iter() {
                     if let Some(emojis) = data.get_emoji_by_bengali(word.to_string()) {
+                        // Rank the emoji right after the word it came from, never ahead of it.
+                        let base = match word {
+                            Rank::Other(_, s) => *s,
+                            _ => 0,
+                        };
                         let emojis = emojis
                             .zip(1..)
-                            .map(|(s, r)| Rank::emoji_ranked(s.to_owned(), r));
+                            .map(|(s, r)| Rank::emoji_ranked(s.to_owned(), base.saturating_add(r)));
                         bn_emojis.extend(emojis);
                     }
                 }
@@ -454,7 +459,22 @@ mod tests {
         );
 
         suggestion.suggest("chup", &data, &mut selections, &config);
-        assert_eq!(suggestion.suggestions, ["ছুপ", "🫢", "🙊", "🤐", "চুপ"]);
+        assert_eq!(suggestion.suggestions, ["ছুপ", "🫢", "চুপ", "🙊", "🤐"]);
+
+        suggestion.suggest("bhalobasha", &data, &mut selections, &config);
+        assert_eq!(
+            suggestion.suggestions,
+            [
+                "ভালবাসা",
+                "ভালোবাসা",
+                "♥\u{fe0f}",
+                "❣\u{fe0f}",
+                "❤\u{fe0f}",
+                "❤\u{fe0f}\u{200d}🔥",
+                "❤\u{fe0f}\u{200d}🩹",
+                "ভালবাশা"
+            ]
+        );
 
         suggestion.suggest("hasi", &data, &mut selections, &config);
         assert_eq!(
@@ -581,7 +601,7 @@ mod tests {
         suggestion.suggest("atm", &data, &mut selections, &config);
         assert_eq!(
             suggestion.suggestions,
-            ["এটিএম", "আত্ম", "🏧", "⚛\u{fe0f}", "অ্যাটম"]
+            ["এটিএম", "আত্ম", "🏧", "অ্যাটম", "⚛\u{fe0f}"]
         );
 
         suggestion.suggest("atme", &data, &mut selections, &config);
@@ -590,7 +610,7 @@ mod tests {
         suggestion.suggest("atm", &data, &mut selections, &config);
         assert_eq!(
             suggestion.suggestions,
-            ["এটিএম", "আত্ম", "🏧", "⚛\u{fe0f}", "অ্যাটম"]
+            ["এটিএম", "আত্ম", "🏧", "অ্যাটম", "⚛\u{fe0f}"]
         );
     }
 
@@ -737,20 +757,20 @@ mod tests {
         selections.insert("sesh".to_string(), "শেষ".to_string());
 
         let (suggestions, selection) = suggestion.suggest("sesh", &data, &mut selections, &config);
-        assert_eq!(suggestions, ["🏁", "🔚", "সেস", "শেষ", "সেশ"]);
-        assert_eq!(selection, 3);
+        assert_eq!(suggestions, ["সেস", "শেষ", "🏁", "🔚", "সেশ"]);
+        assert_eq!(selection, 1);
 
         let (suggestions, selection) = suggestion.suggest("sesh.", &data, &mut selections, &config);
-        assert_eq!(suggestions, ["🏁।", "🔚।", "সেস।", "শেষ।", "সেশ।"]);
-        assert_eq!(selection, 3);
+        assert_eq!(suggestions, ["সেস।", "শেষ।", "🏁।", "🔚।", "সেশ।"]);
+        assert_eq!(selection, 1);
 
         let (suggestions, _) = suggestion.suggest("sesh:", &data, &mut selections, &config);
-        assert_eq!(suggestions, ["🏁", "🔚", "সেস", "শেষ", "সেশঃ"]);
+        assert_eq!(suggestions, ["সেস", "শেষ", "🏁", "🔚", "সেশঃ"]);
 
         let (suggestions, selection) =
             suggestion.suggest("sesh:`", &data, &mut selections, &config);
-        assert_eq!(suggestions, ["🏁:", "🔚:", "সেস:", "শেষ:", "সেশ:"]);
-        assert_eq!(selection, 3);
+        assert_eq!(suggestions, ["সেস:", "শেষ:", "🏁:", "🔚:", "সেশ:"]);
+        assert_eq!(selection, 1);
 
         let (suggestions, _) = suggestion.suggest("6t``", &data, &mut selections, &config);
         assert_eq!(suggestions, ["৬ৎ"]);
