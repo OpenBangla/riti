@@ -207,6 +207,7 @@ impl FixedMethod {
 
         Suggestion::new(
             self.buffer.clone(),
+            self.typed.clone(),
             &self.suggestions,
             0,
             config.get_ansi_encoding(),
@@ -218,6 +219,7 @@ impl FixedMethod {
             if config.get_fixed_suggestion() {
                 Suggestion::new(
                     self.buffer.clone(),
+                    self.typed.clone(),
                     &self.suggestions,
                     0,
                     config.get_ansi_encoding(),
@@ -613,8 +615,10 @@ mod tests {
 
         method.get_suggestion(VC_A, 0, 0, &data, &config);
         method.get_suggestion(VC_M, 0, 0, &data, &config);
-        method.get_suggestion(VC_I, 0, 0, &data, &config);
+        let suggestion = method.get_suggestion(VC_I, 0, 0, &data, &config);
         assert_eq!(method.typed, "ami");
+        assert_eq!(suggestion.get_typed_text(), "ami");
+        assert_eq!(suggestion.get_auxiliary_text(), "আমি");
         assert_eq!(method.suggestions, ["আমি", "আমিন", "আমির", "আমিষ", "ami"]);
         method.finish_input_session();
 

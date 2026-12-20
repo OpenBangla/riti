@@ -349,6 +349,13 @@ char *riti_suggestion_get_lonely_suggestion(const struct Suggestion *ptr);
 char *riti_suggestion_get_auxiliary_text(const struct Suggestion *ptr);
 
 /*
+ Get the text typed by the user (English / roman characters).
+
+ Only valid for a non-lonely suggestion.
+ */
+char *riti_suggestion_get_typed_text(const struct Suggestion *ptr);
+
+/*
  Get the pre-edit text from the list of the `index'.
 
  This returns the lone suggestion if the suggestion is a lonely one.
@@ -440,6 +447,13 @@ void riti_config_set_fixed_old_kar_order(struct Config *ptr, bool option);
 void riti_config_set_ansi_encoding(struct Config *ptr, bool option);
 
 void riti_config_set_smart_quote(struct Config *ptr, bool option);
+
+void riti_config_set_shift_space_commit_english(struct Config *ptr, bool option);
+
+/*
+ Returns whether the Shift+Space key combination should commit the typed English text.
+ */
+bool riti_config_get_shift_space_commit_english(const struct Config *ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

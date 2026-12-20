@@ -24,6 +24,8 @@ pub struct Config {
     // Output in ANSI encoding
     ansi: bool,
     smart_quote: bool,
+    // Shift+Space commits the typed English text
+    shift_space_english: bool,
 }
 
 impl Config {
@@ -97,6 +99,16 @@ impl Config {
 
     pub fn set_suggestion_include_english(&mut self, include: bool) {
         self.include_english = include;
+    }
+
+    /// Whether the Shift+Space key combination should commit the typed English text.
+    pub fn get_shift_space_commit_english(&self) -> bool {
+        self.shift_space_english
+    }
+
+    /// Set whether the Shift+Space key combination should commit the typed English text.
+    pub fn set_shift_space_commit_english(&mut self, option: bool) {
+        self.shift_space_english = option;
     }
 
     pub fn get_phonetic_suggestion(&self) -> bool {
@@ -294,6 +306,7 @@ impl Default for Config {
             phonetic_suggestion: false,
             ansi: false,
             smart_quote: true,
+            shift_space_english: true,
         }
     }
 }

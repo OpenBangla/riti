@@ -176,6 +176,19 @@ pub extern "C" fn riti_suggestion_get_auxiliary_text(ptr: *const Suggestion) -> 
     unsafe { CString::from_vec_unchecked(suggestion.get_auxiliary_text().into()).into_raw() }
 }
 
+/// Get the text typed by the user (English / roman characters).
+///
+/// Only valid for a non-lonely suggestion.
+#[no_mangle]
+pub extern "C" fn riti_suggestion_get_typed_text(ptr: *const Suggestion) -> *mut c_char {
+    let suggestion = unsafe {
+        assert!(!ptr.is_null());
+        &*ptr
+    };
+
+    unsafe { CString::from_vec_unchecked(suggestion.get_typed_text().into()).into_raw() }
+}
+
 /// Get the pre-edit text from the list of the `index'.
 ///
 /// This returns the lone suggestion if the suggestion is a lonely one.
@@ -428,4 +441,25 @@ pub extern "C" fn riti_config_set_smart_quote(ptr: *mut Config, option: bool) {
     };
 
     config.set_smart_quote(option);
+}
+
+#[no_mangle]
+pub extern "C" fn riti_config_set_shift_space_commit_english(ptr: *mut Config, option: bool) {
+    let config = unsafe {
+        assert!(!ptr.is_null());
+        &mut *ptr
+    };
+
+    config.set_shift_space_commit_english(option);
+}
+
+/// Returns whether the Shift+Space key combination should commit the typed English text.
+#[no_mangle]
+pub extern "C" fn riti_config_get_shift_space_commit_english(ptr: *const Config) -> bool {
+    let config = unsafe {
+        assert!(!ptr.is_null());
+        &*ptr
+    };
+
+    config.get_shift_space_commit_english()
 }

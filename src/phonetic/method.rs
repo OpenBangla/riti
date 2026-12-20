@@ -68,6 +68,7 @@ impl PhoneticMethod {
 
             Suggestion::new(
                 self.buffer.clone(),
+                self.buffer.clone(),
                 &suggestions,
                 self.prev_selection,
                 config.get_ansi_encoding(),
@@ -196,7 +197,7 @@ mod tests {
     use crate::config::get_phonetic_method_defaults;
     use crate::context::Method;
     use crate::data::Data;
-    use crate::keycodes::{VC_COMMA, VC_R};
+    use crate::keycodes::{VC_A, VC_COMMA, VC_I, VC_M, VC_R, VC_T_SHIFT};
 
     #[test]
     fn test_backspace() {
@@ -234,5 +235,38 @@ mod tests {
 
         let suggestion = method.get_suggestion(VC_R, 0, 3, &data, &config);
         assert_eq!(suggestion.previously_selected_index(), 0);
+    }
+
+    #[test]
+    fn test_typed_text() {
+        let mut config = get_phonetic_method_defaults();
+        let data = Data::new();
+        let mut method = PhoneticMethod::default();
+
+        method.get_suggestion(VC_A, 0, 0, &data, &config);
+        method.get_suggestion(VC_M, 0, 0, &data, &config);
+        let suggestion = method.get_suggestion(VC_I, 0, 0, &data, &config);
+        assert!(!suggestion.is_lonely());
+        assert_eq!(suggestion.get_typed_text(), "ami");
+        assert_eq!(suggestion.get_auxiliary_text(), "ami");
+
+        // Typed text follows the backspace event.
+        let suggestion = method.backspace_event(false, &data, &config);
+        assert_eq!(suggestion.get_typed_text(), "am");
+        method.finish_input_session();
+
+        // Case of the typed characters is preserved.
+        method.get_suggestion(VC_T_SHIFT, 0, 0, &data, &config);
+        let suggestion = method.get_suggestion(VC_A, 0, 0, &data, &config);
+        assert_eq!(suggestion.get_typed_text(), "Ta");
+        method.finish_input_session();
+
+        // Typed text stays in roman characters with ANSI encoding enabled.
+        config.set_ansi_encoding(true);
+        method.get_suggestion(VC_A, 0, 0, &data, &config);
+        method.get_suggestion(VC_M, 0, 0, &data, &config);
+        let suggestion = method.get_suggestion(VC_I, 0, 0, &data, &config);
+        assert_eq!(suggestion.get_typed_text(), "ami");
+        assert_ne!(suggestion.get_pre_edit_text(0), "ami");
     }
 }

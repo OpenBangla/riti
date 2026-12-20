@@ -9,6 +9,8 @@ use std::cmp::Ordering;
 pub enum Suggestion {
     Full {
         auxiliary: String,
+        // The text typed by the user (English / roman characters).
+        typed: String,
         suggestions: Vec<String>,
         // Index of the last selected suggestion.
         selection: usize,
@@ -27,14 +29,23 @@ impl Suggestion {
     ///
     /// `auxiliary`: The auxiliary text.
     ///
+    /// `typed`: The text typed by the user (English / roman characters).
+    ///
     /// `suggestions`: Vector of suggestions.
     ///
     /// `selection`: Index of the last selected suggestion.
     ///
     /// `ansi`: Enable ANSI encoding conversion.
-    pub fn new(auxiliary: String, suggestions: &[Rank], selection: usize, ansi: bool) -> Self {
+    pub fn new(
+        auxiliary: String,
+        typed: String,
+        suggestions: &[Rank],
+        selection: usize,
+        ansi: bool,
+    ) -> Self {
         Self::Full {
             auxiliary,
+            typed,
             suggestions: suggestions
                 .iter()
                 .map(|r| r.to_string().to_owned())
@@ -98,6 +109,14 @@ impl Suggestion {
     pub fn get_auxiliary_text(&self) -> &str {
         match &self {
             Self::Full { auxiliary, .. } => auxiliary,
+            _ => panic!(),
+        }
+    }
+
+    /// Get the text typed by the user (English / roman characters).
+    pub fn get_typed_text(&self) -> &str {
+        match &self {
+            Self::Full { typed, .. } => typed,
             _ => panic!(),
         }
     }
@@ -254,6 +273,7 @@ mod tests {
     fn test_ansi_encoding() {
         let suggestion = Suggestion::new(
             "test".to_owned(),
+            "test".to_owned(),
             &[Rank::first_ranked("হাই".to_owned())],
             0,
             true,
@@ -261,6 +281,7 @@ mod tests {
         assert_eq!(suggestion.get_pre_edit_text(0), "nvB");
 
         let suggestion = Suggestion::new(
+            "test".to_owned(),
             "test".to_owned(),
             &[Rank::first_ranked("হাই".to_owned())],
             0,
