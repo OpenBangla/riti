@@ -1024,6 +1024,19 @@ mod tests {
         method.process_key_value("র্", &config);
         assert_eq!(method.buffer, "দর্জি".to_string());
 
+        // Reph after the buffer was emptied by backspace
+        method.buffer = "ক".to_string();
+        method.backspace_event(false, &data, &config);
+        method.process_key_value("র্", &config);
+        assert_eq!(method.buffer, "র্".to_string());
+
+        // Reph while a left standing Kar is pending
+        method.buffer = "".to_string();
+        method.process_key_value("ি", &config);
+        method.process_key_value("র্", &config);
+        method.process_key_value("ক", &config);
+        assert_eq!(method.buffer, "র্কি".to_string());
+
         // Without Old style Reph
         config.set_fixed_old_reph(false);
 
