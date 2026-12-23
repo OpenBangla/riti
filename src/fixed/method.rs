@@ -455,7 +455,7 @@ impl FixedMethod {
     /// Checks if the Reph is moveable by the Reph insertion algorithm.
     fn is_reph_moveable(&self) -> bool {
         let mut buf_chars = self.buffer.chars().rev();
-        let right_most = buf_chars.next().unwrap();
+        let right_most = buf_chars.next().unwrap_or_default();
         let right_most = if right_most == B_CHANDRA {
             buf_chars.next().unwrap_or_default()
         } else {
@@ -797,6 +797,10 @@ mod tests {
         method.buffer = "কব্যাঁ".to_string();
         method.insert_old_style_reph();
         assert_eq!(method.buffer, "কর্ব্যাঁ".to_string());
+
+        method.buffer = "".to_string();
+        method.insert_old_style_reph();
+        assert_eq!(method.buffer, "র্".to_string());
     }
 
     #[test]
