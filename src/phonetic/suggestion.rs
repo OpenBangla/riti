@@ -256,56 +256,61 @@ impl PhoneticSuggestion {
         selections: &mut HashMap<String, String, RandomState>,
     ) -> usize {
         let len = string.word().len();
-        let mut selected = String::with_capacity(len * 3);
+        // Position of the given word in the suggestion list.
+        let find = |word: &str| {
+            let word = format!("{}{}{}", string.preceding(), word, string.trailing());
+            self.suggestions
+                .iter()
+                .position(|item| *item.to_string() == word)
+        };
 
         if let Some(item) = selections.get(string.word()) {
-            selected.push_str(item);
-        } else if len >= 2 {
-            // Shortest suffix first, so the longest previously selected base wins.
-            for i in 1..len {
-                let test = &string.word()[len - i..len];
+            return find(item).unwrap_or_default();
+        }
 
-                if let Some(suffix) = data.find_suffix(test) {
-                    let key = &string.word()[..len - test.len()];
+        // Shortest suffix first, so the longest previously selected base is preferred.
+        for i in 1..len {
+            let test = &string.word()[len - i..len];
 
-                    if let Some(base) = selections.get(key) {
-                        let rmc = base.chars().last().unwrap();
-                        let suffix_lmc = suffix.chars().next().unwrap();
-                        selected.push_str(base);
+            if let Some(suffix) = data.find_suffix(test) {
+                let key = &string.word()[..len - test.len()];
 
-                        match rmc {
-                            ch if ch.is_vowel() && suffix_lmc.is_kar() => {
-                                // Insert য় in between.
-                                selected.push('য়');
-                            }
-                            'ৎ' => {
-                                // Replace ৎ with ত
-                                selected.pop();
-                                selected.push('ত');
-                            }
-                            'ং' => {
-                                // Replace ং with ঙ
-                                selected.pop();
-                                selected.push('ঙ');
-                            }
-                            _ => (),
+                if let Some(base) = selections.get(key) {
+                    let rmc = base.chars().last().unwrap();
+                    let suffix_lmc = suffix.chars().next().unwrap();
+                    let mut selected = String::with_capacity(len * 3);
+                    selected.push_str(base);
+
+                    match rmc {
+                        ch if ch.is_vowel() && suffix_lmc.is_kar() => {
+                            // Insert য় in between.
+                            selected.push('য়');
                         }
-                        selected.push_str(suffix);
+                        'ৎ' => {
+                            // Replace ৎ with ত
+                            selected.pop();
+                            selected.push('ত');
+                        }
+                        'ং' => {
+                            // Replace ং with ঙ
+                            selected.pop();
+                            selected.push('ঙ');
+                        }
+                        _ => (),
+                    }
+                    selected.push_str(suffix);
 
+                    // A base that doesn't give a word in the list is skipped.
+                    if let Some(position) = find(&selected) {
                         // Save this for future reuse.
-                        selections.insert(string.word().to_string(), selected.to_string());
-                        break;
+                        selections.insert(string.word().to_string(), selected);
+                        return position;
                     }
                 }
             }
         }
 
-        selected = format!("{}{}{}", string.preceding(), selected, string.trailing());
-
-        self.suggestions
-            .iter()
-            .position(|item| *item.to_string() == selected)
-            .unwrap_or_default()
+        0
     }
 
     /// Find words from the dictionary with given `word` and rank them according the `base` word.
@@ -685,6 +690,30 @@ mod tests {
             suggestion.suggest("desher", &data, &mut selections, &config);
 
         assert_eq!(suggestions[selection], "ডেশের");
+        assert_eq!(selections["desher"], "ডেশের");
+    }
+
+    #[test]
+    fn test_prev_selected_skips_a_base_without_a_listed_word() {
+        let mut suggestion = PhoneticSuggestion::default();
+        let mut selections = HashMap::with_hasher(RandomState::new());
+        let data = Data::new();
+
+        selections.insert("desh".to_string(), "ডেশ".to_string());
+        // A doubled entry, as saved by earlier versions.
+        selections.insert("deshe".to_string(), "ডেশেডেশে".to_string());
+
+        suggestion.suggestions = vec![
+            Rank::Other("দেশের".to_string(), 0),
+            Rank::Other("ডেশের".to_string(), 0),
+        ];
+        let selection = suggestion.get_prev_selection(
+            &SplittedString::split("desher", false),
+            &data,
+            &mut selections,
+        );
+
+        assert_eq!(selection, 1);
         assert_eq!(selections["desher"], "ডেশের");
     }
 
