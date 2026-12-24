@@ -261,6 +261,7 @@ impl PhoneticSuggestion {
         if let Some(item) = selections.get(string.word()) {
             selected.push_str(item);
         } else if len >= 2 {
+            // Shortest suffix first, so the longest previously selected base wins.
             for i in 1..len {
                 let test = &string.word()[len - i..len];
 
@@ -293,6 +294,7 @@ impl PhoneticSuggestion {
 
                         // Save this for future reuse.
                         selections.insert(string.word().to_string(), selected.to_string());
+                        break;
                     }
                 }
             }
@@ -665,6 +667,25 @@ mod tests {
             suggestion.add_suffix_to_suggestions("ebongmala", &data),
             ["এবঙমালা"]
         );
+    }
+
+    #[test]
+    fn test_prev_selected_with_two_matching_bases() {
+        let mut suggestion = PhoneticSuggestion::default();
+        let mut selections = HashMap::with_hasher(RandomState::new());
+        let config = get_phonetic_method_defaults();
+        let data = Data::new();
+
+        selections.insert("desh".to_string(), "ডেশ".to_string());
+
+        // Typing "deshe" saves a choice for it too, so "desher" has two bases.
+        suggestion.suggest("desh", &data, &mut selections, &config);
+        suggestion.suggest("deshe", &data, &mut selections, &config);
+        let (suggestions, selection) =
+            suggestion.suggest("desher", &data, &mut selections, &config);
+
+        assert_eq!(suggestions[selection], "ডেশের");
+        assert_eq!(selections["desher"], "ডেশের");
     }
 
     #[test]
